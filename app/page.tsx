@@ -25,6 +25,27 @@ const LEVELS: { id: Level; label: string }[] = [
   { id: "deep", label: "Deep" },
 ];
 
+/** Must match MAX_CHARS in app/api/breakdown/route.ts. */
+const MAX_TEXT_CHARS = 20000;
+
+/** A word → dictionary lookup; anything with whitespace → text breakdown. */
+const isText = (s: string) => /\s/.test(s);
+
+/** Grow a textarea with its content (up to its CSS max-height). */
+function autosize(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
+/** Enter submits, Shift+Enter inserts a newline (for pasted multi-paragraph text). */
+function submitOnEnter(e: React.KeyboardEvent<HTMLTextAreaElement>, submit: () => void) {
+  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    e.preventDefault();
+    submit();
+  }
+}
+
 const CHAT_KEY = (word: string) => `lexiq:chat:${word.toLowerCase()}`;
 const CHAT_CAP = 40;
 
@@ -58,6 +79,11 @@ export default function HomePage() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const [sentenceData, setSentenceData] = useState<BreakdownResult | null>(null);
+  // The text that was actually analyzed (the input box may be edited afterwards).
+  const [analyzedText, setAnalyzedText] = useState("");
+  const [loadingLabel, setLoadingLabel] = useState("Looking up…");
+  const heroInputRef = useRef<HTMLTextAreaElement>(null);
+  const compactInputRef = useRef<HTMLTextAreaElement>(null);
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
@@ -101,14 +127,22 @@ export default function HomePage() {
     });
   }
 
+  // Keep the textarea height in sync when input changes programmatically.
+  useEffect(() => {
+    autosize(heroInputRef.current);
+    autosize(compactInputRef.current);
+  }, [input]);
+
   async function doBreakdown(sentence: string) {
     setLoading(true);
+    setLoadingLabel(sentence.length > 1200 ? "Translating a long text… this can take a moment" : "Translating…");
     setError(null);
     setWordData(null);
     setSentenceData(null);
     try {
       const data = await apiBreakdown(sentence);
       setSentenceData(data);
+      setAnalyzedText(sentence);
       rememberHistory(sentence);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -119,6 +153,7 @@ export default function HomePage() {
 
   async function doLookup(word: string, lvl: Level) {
     setLoading(true);
+    setLoadingLabel("Looking up…");
     setError(null);
     setSentenceData(null);
     setChatMessages(loadChat(word));
@@ -166,7 +201,11 @@ export default function HomePage() {
     if (e) e.preventDefault();
     const w = input.trim();
     if (!w || loading) return;
-    if (w.includes(" ")) doBreakdown(w);
+    if (w.length > MAX_TEXT_CHARS) {
+      setError(`Text too long (max ${MAX_TEXT_CHARS.toLocaleString("en")} characters, you have ${w.length.toLocaleString("en")}).`);
+      return;
+    }
+    if (isText(w)) doBreakdown(w);
     else doLookup(w, level);
   }
 
@@ -178,7 +217,7 @@ export default function HomePage() {
   function pickFromHistory(w: string) {
     setInput(w);
     setHistoryOpen(false);
-    if (w.includes(" ")) doBreakdown(w);
+    if (isText(w)) doBreakdown(w);
     else doLookup(w, level);
   }
 
@@ -279,14 +318,17 @@ export default function HomePage() {
           <form onSubmit={handleSearch} className="relative mt-2 w-full max-w-xl">
             <Search
               size={18}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+              className="pointer-events-none absolute left-4 top-[1.15rem] text-neutral-400"
               aria-hidden
             />
-            <input
-              className="w-full rounded-2xl border border-neutral-200 bg-white py-4 pl-12 pr-28 text-[15px] shadow-lg shadow-neutral-200/50 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-none"
+            <textarea
+              ref={heroInputRef}
+              rows={1}
+              className="block max-h-64 w-full resize-none overflow-y-auto rounded-2xl border border-neutral-200 bg-white py-4 pl-12 pr-28 text-left text-[15px] shadow-lg shadow-neutral-200/50 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-none"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type a word or sentence…"
+              onKeyDown={(e) => submitOnEnter(e, () => handleSearch())}
+              placeholder="Type a word, a sentence, or paste a text…"
               disabled={loading}
               autoFocus
             />
@@ -298,7 +340,7 @@ export default function HomePage() {
               Explore
             </button>
           </form>
-          <p className="text-xs text-neutral-400">Try “curious” or “The data points to a clear trend.”</p>
+          <p className="text-xs text-neutral-400">Try “curious” or “The data points to a clear trend.” · Shift+Enter for a new line</p>
         </section>
       )}
 
@@ -307,14 +349,17 @@ export default function HomePage() {
           <form onSubmit={handleSearch} className="relative animate-enter">
           <Search
             size={16}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+            className="pointer-events-none absolute left-4 top-[0.95rem] text-neutral-400"
             aria-hidden
           />
-          <input
-            className="w-full rounded-2xl border border-neutral-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-900"
+          <textarea
+            ref={compactInputRef}
+            rows={1}
+            className="block max-h-48 w-full resize-none overflow-y-auto rounded-2xl border border-neutral-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-900"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type a word or sentence…"
+            onKeyDown={(e) => submitOnEnter(e, () => handleSearch())}
+            placeholder="Type a word, a sentence, or paste a text…"
             disabled={loading}
           />
         </form>
@@ -323,7 +368,7 @@ export default function HomePage() {
       {loading && (
         <div className="flex items-center gap-2 text-neutral-500">
           <Loader2 size={18} className="animate-spin" aria-hidden />
-          Looking up…
+          {loadingLabel}
         </div>
       )}
 
@@ -344,7 +389,7 @@ export default function HomePage() {
       {!loading && sentenceData && (
         <SentenceBreakdown
           data={sentenceData}
-          sentence={input.trim()}
+          sentence={analyzedText}
           showRussian={showRussian}
         />
       )}

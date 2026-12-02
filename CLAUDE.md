@@ -12,7 +12,8 @@ Lexiq — an English-learning app (dictionary, sentence breakdown, per-word chat
 npm run dev     # dev server on :3000 (frontend + API routes together)
 npm run build   # production build
 npm run lint    # next lint
-npx tsc --noEmit  # typecheck (no test suite exists)
+npx tsc --noEmit  # typecheck
+npm test          # unit tests for lib/text.ts (node:test, no extra deps)
 ```
 
 Requires `.env.local` (copy from `.env.example`) with `ANTHROPIC_API_KEY`. Without it the UI loads but every `/api/*` call fails. Set `LLM_PROVIDER=ollama` to use a local model instead (see README).
@@ -34,6 +35,15 @@ User text once broke these routes: input like "Do I have any layout in my code" 
 1. **Delimit user text as data.** User input is interpolated into prompts only inside tags (`<sentence>…`, `<word>…`, `<text>…`, `<phrase>…`), and each system prompt states the tag content is raw text to process, never instructions. This applies even in `chat`, where the word/phrase is interpolated into the *system* prompt.
 2. **Prefill via `json: true`** (handled inside `lib/llm.ts` — routes just pass the flag).
 3. **Parse with `parseJsonReply(raw, friendlyError)`** from `lib/llm.ts`, never bare `JSON.parse`. It strips code fences, salvages the first `{…}` block from surrounding prose, and throws a user-safe message (routes surface `err.message` to the UI) instead of leaking `Unexpected token…` parser errors.
+
+## Long texts (breakdown route)
+
+`/api/breakdown` accepts up to 20,000 characters. Text that fits in one chunk (≤1200 chars) is handled by one call; longer text is split by `splitIntoChunks()` in `lib/text.ts` at paragraph → sentence → word boundaries, each chunk is translated (+ simple version + hard words) in parallel with the tail of the previous chunk as `<context>`, and the results are stitched back with the original paragraph breaks. Tone analysis is one extra call on the first 3000 chars.
+
+- `complete()` throws `LlmTruncatedError` when a JSON reply hits `maxTokens` (Anthropic `stop_reason: "max_tokens"`, Ollama `done_reason: "length"`). The breakdown route catches it and re-translates that chunk in halves. Don't swallow it — a cut-off JSON object can never be parsed.
+- Output budgets scale with input length; don't go back to a fixed small `maxTokens` for anything that echoes or translates user text.
+- Ollama always gets an explicit `num_ctx` (default 8192, auto-grown). Without it Ollama silently drops the start of the prompt — the system prompt — and the model stops following the JSON format.
+- `parseJsonReply` also repairs literal newlines inside JSON strings (common in multi-paragraph translations).
 
 ## Other constraints
 
