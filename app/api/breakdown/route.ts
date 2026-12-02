@@ -25,7 +25,7 @@ const CHUNK_CHARS = 1200;
 const CONCURRENCY = 4;
 const MAX_HARD_WORDS = 8;
 
-const PERSONA = `You are Lexiq — a vocabulary analyzer and translator for an English learner (Russian speaker, A2-B1, studies physics/neuroscience/AI).`;
+const PERSONA = `You are Lexnest — a vocabulary analyzer and translator for an English learner (Russian speaker, A2-B1, studies physics/neuroscience/AI).`;
 
 const HARD_WORD_SCHEMA = `{
       "word": "the difficult word",

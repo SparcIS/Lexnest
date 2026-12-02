@@ -37,7 +37,7 @@ export default function SiteHeader() {
           <span className="grid size-8 place-items-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-500/30 transition-transform group-hover:scale-105">
             <Sparkles size={16} aria-hidden />
           </span>
-          <span className="text-lg">Lexiq</span>
+          <span className="text-lg">Lexnest</span>
         </Link>
 
         <nav className="flex items-center gap-1">

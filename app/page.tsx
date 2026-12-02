@@ -46,6 +46,8 @@ function submitOnEnter(e: React.KeyboardEvent<HTMLTextAreaElement>, submit: () =
   }
 }
 
+// Storage keys keep the old "lexiq:" prefix on purpose: renaming them would
+// wipe every user's saved history and chats after the rebrand.
 const CHAT_KEY = (word: string) => `lexiq:chat:${word.toLowerCase()}`;
 const CHAT_CAP = 40;
 
@@ -312,7 +314,7 @@ export default function HomePage() {
             Learn the meaning behind every word.
           </h2>
           <p className="max-w-lg text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
-            Type any English word or short sentence. Lexiq will explain it, give
+            Type any English word or short sentence. Lexnest will explain it, give
             examples, and read it out loud.
           </p>
           <form onSubmit={handleSearch} className="relative mt-2 w-full max-w-xl">

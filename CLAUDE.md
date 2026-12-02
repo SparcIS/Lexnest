@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Lexiq — an English-learning app (dictionary, sentence breakdown, per-word chat, grammar check, phrase of the day) for a Russian-speaking A2-B1 learner. Next.js App Router + TypeScript + Tailwind 4. Intentionally local-first: word history and chats live in browser `localStorage`; there is no database and no auth.
+Lexnest — an English-learning app (dictionary, sentence breakdown, per-word chat, grammar check, phrase of the day) for a Russian-speaking A2-B1 learner. Next.js App Router + TypeScript + Tailwind 4. Intentionally local-first: word history and chats live in browser `localStorage`; there is no database and no auth.
 
 ## Commands
 

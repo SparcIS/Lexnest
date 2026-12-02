@@ -1,11 +1,11 @@
-# Lexiq
+# Lexnest
 
-The Lexiq English‑learning app, rebuilt with the **Next.js**,
+The Lexnest English‑learning app, rebuilt with the **Next.js**,
 **TypeScript**, and **Tailwind CSS**.
 
 It stays **local**: your word history and per‑word chats live in the browser's
 `localStorage`. No database, no login. (The course later adds Postgres + auth —
-you can learn those chapters, but Lexiq intentionally skips them.)
+you can learn those chapters, but Lexnest intentionally skips them.)
 
 ## Run it
 
