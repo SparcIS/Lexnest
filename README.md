@@ -1,11 +1,11 @@
-# Lexiq
+# Lexnest
 
-The Lexiq English‑learning app, rebuilt with the **Next.js**,
+The Lexnest English‑learning app, rebuilt with the **Next.js**,
 **TypeScript**, and **Tailwind CSS**.
 
 It stays **local**: your word history and per‑word chats live in the browser's
 `localStorage`. No database, no login. (The course later adds Postgres + auth —
-you can learn those chapters, but Lexiq intentionally skips them.)
+you can learn those chapters, but Lexnest intentionally skips them.)
 
 ## Run it
 
@@ -66,6 +66,33 @@ LLM_PROVIDER=ollama
 
 # 3. Restart `npm run dev`
 ```
+
+### Translation with TranslateGemma (recommended for local use)
+
+`translategemma` is a translation-only model: it translates very well, but it
+can't follow instructions or return JSON, so it can't explain words, check
+grammar or chat. Use it **together with** a general model:
+
+```bash
+ollama pull translategemma      # translation
+ollama pull gemma3:4b           # definitions, grammar, chat (or qwen3:8b)
+
+# .env.local
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=gemma3:4b
+OLLAMA_TRANSLATE_MODEL=translategemma:latest
+```
+
+With this setup the text breakdown sends the translation to TranslateGemma
+(using its official prompt format) and the hard words / simple version / tone
+to the general model, in parallel. If only `translategemma` is installed
+(`OLLAMA_MODEL=translategemma:latest`), translation still works and the page
+shows a hint; dictionary, grammar and chat explain that a general model is
+needed.
+
+Long texts (up to 20,000 characters) are split into ~1200-character pieces at
+paragraph/sentence boundaries and translated piece by piece, so the model's
+context and output limits are never exceeded.
 
 Set `LLM_PROVIDER=anthropic` (the default) to go back to the cloud API. Notes on
 the local path: Qwen3's "thinking" output is disabled and JSON mode is forced for

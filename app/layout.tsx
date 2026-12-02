@@ -7,9 +7,9 @@ import SiteHeader from "@/components/SiteHeader";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Lexiq — English learning tool",
+  title: "Lexnest — English learning tool",
   description:
-    "Look up words, break down sentences, and check grammar — powered by Claude.",
+    "Look up words, break down sentences, and check grammar — powered by AI (Claude or a local model).",
 };
 
 // Runs before React hydrates so the correct theme is applied with no flash.

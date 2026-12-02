@@ -45,6 +45,8 @@ export interface BreakdownResult {
   hardWords: HardWord[];
   simpleVersion: string;
   toneAnalysis: string;
+  /** Set when only part of the analysis could be produced (e.g. translation-only model). */
+  notice?: string;
 }
 
 export interface ChatMessage {
