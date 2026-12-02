@@ -130,10 +130,11 @@ export default function HomePage() {
   }
 
   // Keep the textarea height in sync when input changes programmatically.
+  // Also re-run when the compact box first appears (results/loading state).
   useEffect(() => {
     autosize(heroInputRef.current);
     autosize(compactInputRef.current);
-  }, [input]);
+  }, [input, loading, wordData, sentenceData]);
 
   async function doBreakdown(sentence: string) {
     setLoading(true);
