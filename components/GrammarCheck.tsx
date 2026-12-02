@@ -59,13 +59,13 @@ export default function GrammarCheck() {
         <h2 className="text-2xl font-semibold tracking-tight">Grammar Check</h2>
       </div>
       <p className="text-sm text-neutral-500">
-        Paste a paragraph and Claude will correct it gently — your voice stays
+        Paste a paragraph and Lexnest will correct it gently — your voice stays
         intact.
       </p>
 
       <form onSubmit={handleCheck} className="flex flex-col gap-3">
         <textarea
-          className="w-full resize-y rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 leading-relaxed outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-950"
+          className="w-full resize-y rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 leading-relaxed outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/15 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:bg-neutral-900"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Paste your English paragraph here…"

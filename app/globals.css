@@ -25,6 +25,19 @@ body {
     radial-gradient(circle at 92% 18%, rgb(120 53 15 / 0.13), transparent 24rem);
 }
 
+/* Form fields never inherit a light-on-light / dark-on-dark colour combo:
+   pin text and caret colour per theme (the dark-theme input bug). */
+input,
+textarea {
+  @apply text-neutral-900 caret-indigo-600 dark:text-neutral-100 dark:caret-indigo-400;
+}
+
+/* Browser autofill paints its own (light) background — keep text readable. */
+[data-theme="dark"] input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-neutral-100);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-neutral-900) inset;
+}
+
 ::selection {
   @apply bg-indigo-200 text-indigo-950 dark:bg-indigo-800 dark:text-indigo-50;
 }

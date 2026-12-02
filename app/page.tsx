@@ -324,7 +324,7 @@ export default function HomePage() {
             <textarea
               ref={heroInputRef}
               rows={1}
-              className="block max-h-64 w-full resize-none overflow-y-auto rounded-2xl border border-neutral-200 bg-white py-4 pl-12 pr-28 text-left text-[15px] shadow-lg shadow-neutral-200/50 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-none"
+              className="block max-h-64 w-full resize-none overflow-y-auto rounded-2xl border border-neutral-200 bg-white py-4 pl-12 pr-28 text-left text-[15px] shadow-lg shadow-neutral-200/50 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:shadow-none"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => submitOnEnter(e, () => handleSearch())}
@@ -355,7 +355,7 @@ export default function HomePage() {
           <textarea
             ref={compactInputRef}
             rows={1}
-            className="block max-h-48 w-full resize-none overflow-y-auto rounded-2xl border border-neutral-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-neutral-700 dark:bg-neutral-900"
+            className="block max-h-48 w-full resize-none overflow-y-auto rounded-2xl border border-neutral-200 bg-white py-3 pl-11 pr-4 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder:text-neutral-500"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => submitOnEnter(e, () => handleSearch())}
@@ -568,7 +568,7 @@ export default function HomePage() {
 
             <form onSubmit={sendChat} className="mt-3 flex gap-2">
               <input
-                className="flex-1 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-neutral-700 dark:bg-neutral-950"
+                className="flex-1 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-500"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={`Ask about "${wordData.word}"…`}
