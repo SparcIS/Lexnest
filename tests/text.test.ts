@@ -77,3 +77,9 @@ test("mapLimit preserves order and limits concurrency", async () => {
   assert.deepEqual(out, [50, 10, 40, 20, 30]);
   assert.equal(peak, 2);
 });
+
+test("joinChunks skips empty results", () => {
+  const chunks = splitIntoChunks("A one.\n\nB two.\n\nC three.", 8);
+  assert.equal(joinChunks(["", "", ""], chunks), "");
+  assert.equal(joinChunks(["a", "", "c"], chunks), "a\n\nc");
+});

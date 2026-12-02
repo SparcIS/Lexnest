@@ -97,9 +97,14 @@ function splitWords(text: string, maxChars: number): string[] {
 
 /** Join chunk results back using the original separators. */
 export function joinChunks(results: string[], chunks: Chunk[]): string {
-  return results
-    .map((r, i) => r.trim() + (i < chunks.length - 1 ? chunks[i].sep || " " : ""))
-    .join("");
+  let out = "";
+  results.forEach((r, i) => {
+    const part = r.trim();
+    if (!part) return; // skip empty results instead of leaving stray separators
+    if (out) out += chunks[i - 1]?.sep || " ";
+    out += part;
+  });
+  return out;
 }
 
 /**

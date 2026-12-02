@@ -43,6 +43,7 @@ User text once broke these routes: input like "Do I have any layout in my code" 
 - `complete()` throws `LlmTruncatedError` when a JSON reply hits `maxTokens` (Anthropic `stop_reason: "max_tokens"`, Ollama `done_reason: "length"`). The breakdown route catches it and re-translates that chunk in halves. Don't swallow it — a cut-off JSON object can never be parsed.
 - Output budgets scale with input length; don't go back to a fixed small `maxTokens` for anything that echoes or translates user text.
 - Ollama always gets an explicit `num_ctx` (default 8192, auto-grown). Without it Ollama silently drops the start of the prompt — the system prompt — and the model stops following the JSON format.
+- Optional dedicated translator: `OLLAMA_TRANSLATE_MODEL` (e.g. `translategemma`) — `translateText()` in `lib/llm.ts` uses TranslateGemma's official single-user-message prompt (no system prompt, no JSON). With it, breakdown gets the translation from the translator and only the analysis (hard words, simple version, tone) from `complete()`. Translation-only models can't run `complete()`: it throws `LlmUnsupportedError` with a user-facing hint; `llmCapabilities()` tells routes what's available.
 - `parseJsonReply` also repairs literal newlines inside JSON strings (common in multi-paragraph translations).
 
 ## Other constraints

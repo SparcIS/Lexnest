@@ -43,6 +43,34 @@ export class LlmTruncatedError extends Error {
 }
 
 /** Generate a completion and return the raw text (caller parses JSON if needed). */
+/** Thrown when the configured model can't do the requested kind of task. */
+export class LlmUnsupportedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmUnsupportedError";
+  }
+}
+
+export interface LlmCapabilities {
+  /** A dedicated translation model is configured (used by translateText). */
+  dedicatedTranslator: boolean;
+  /** A general model is available for JSON/instruction tasks (complete). */
+  general: boolean;
+  /** Name of the general model, for messages. */
+  generalModel: string;
+}
+
+export function llmCapabilities(): LlmCapabilities {
+  if (PROVIDER === "ollama") {
+    return {
+      dedicatedTranslator: Boolean(OLLAMA_TRANSLATE_MODEL),
+      general: !isTranslationOnly(OLLAMA_MODEL),
+      generalModel: OLLAMA_MODEL,
+    };
+  }
+  return { dedicatedTranslator: false, general: true, generalModel: ANTHROPIC_MODEL };
+}
+
 export async function complete(opts: CompleteOptions): Promise<string> {
   if (PROVIDER === "ollama") return completeOllama(opts);
   return completeAnthropic(opts);
@@ -150,6 +178,21 @@ async function completeAnthropic({
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen3:8b";
+
+/**
+ * Translation-only models (e.g. Google's TranslateGemma, `translategemma:*`
+ * in Ollama) are great at EN→RU but cannot follow a system prompt or produce
+ * JSON — they just translate whatever they are given. They are used only for
+ * the translation step of /api/breakdown; every other feature needs a
+ * general instruction-following model in OLLAMA_MODEL.
+ */
+function isTranslationOnly(model: string): boolean {
+  return /translategemma|madlad|nllb|opus-mt|m2m100|seamless/i.test(model);
+}
+
+const OLLAMA_TRANSLATE_MODEL =
+  process.env.OLLAMA_TRANSLATE_MODEL ||
+  (isTranslationOnly(OLLAMA_MODEL) ? OLLAMA_MODEL : "");
 // Ollama's default context window (2048–4096 tokens depending on version) is
 // far too small for long texts: it silently drops the START of the prompt —
 // i.e. the system prompt — and the model then ignores the output format.
@@ -165,7 +208,16 @@ function ollamaContextSize(promptChars: number, maxTokens: number): number {
   return Math.min(ctx, OLLAMA_NUM_CTX_MAX);
 }
 
-async function completeOllama({
+async function completeOllama(opts: CompleteOptions): Promise<string> {
+  if (isTranslationOnly(OLLAMA_MODEL)) {
+    throw new LlmUnsupportedError(
+      `The local model "${OLLAMA_MODEL}" can only translate. For definitions, grammar and chat, install a general model (e.g. \`ollama pull gemma3:4b\` or \`qwen3:8b\`), set OLLAMA_MODEL to it and keep OLLAMA_TRANSLATE_MODEL=${OLLAMA_MODEL}.`,
+    );
+  }
+  return completeOllamaGeneral(opts);
+}
+
+async function completeOllamaGeneral({
   system,
   messages,
   maxTokens,
@@ -204,4 +256,62 @@ async function completeOllama({
     if (json) throw new LlmTruncatedError();
   }
   return data.message?.content ?? "";
+}
+
+// ---------------------------------------------------------------------------
+// Dedicated translation model (Ollama only), e.g. translategemma.
+// ---------------------------------------------------------------------------
+
+/**
+ * Prompt format published for TranslateGemma: a single user message, no
+ * system prompt, text after two blank lines. The model replies with only the
+ * translation.
+ */
+function translateGemmaPrompt(text: string): string {
+  return (
+    "You are a professional English (en) to Russian (ru) translator. " +
+    "Your goal is to accurately convey the meaning and nuances of the original English text " +
+    "while adhering to Russian grammar, vocabulary, and cultural sensitivities.\n" +
+    "Produce only the Russian translation, without any additional explanations or commentary. " +
+    "Please translate the following English text into Russian:\n\n\n" +
+    text
+  );
+}
+
+/**
+ * Translate English text to Russian with the dedicated translation model.
+ * Returns plain text. Throws LlmTruncatedError if the output limit was hit
+ * (an incomplete translation must not be shown as if it were complete).
+ */
+export async function translateText(text: string, maxTokens: number): Promise<string> {
+  if (!OLLAMA_TRANSLATE_MODEL) {
+    throw new LlmUnsupportedError("No dedicated translation model is configured.");
+  }
+  const prompt = translateGemmaPrompt(text);
+  const res = await fetch(`${OLLAMA_URL}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: OLLAMA_TRANSLATE_MODEL,
+      messages: [{ role: "user", content: prompt }],
+      stream: false,
+      options: {
+        temperature: 0.1,
+        num_predict: maxTokens,
+        num_ctx: ollamaContextSize(prompt.length, maxTokens),
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Ollama request failed (${res.status})`);
+  }
+  const data = (await res.json()) as {
+    message?: { content?: string };
+    done_reason?: string;
+  };
+  if (data.done_reason === "length") {
+    console.warn(`[llm] translation hit num_predict (${maxTokens})`);
+    throw new LlmTruncatedError();
+  }
+  return (data.message?.content ?? "").trim();
 }
