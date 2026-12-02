@@ -2,6 +2,7 @@
 
 import { complete, parseJsonReply } from "@/lib/llm";
 import { stripDelimiterTags } from "@/lib/text";
+import { readGuardedJson, publicErrorMessage } from "@/lib/http";
 
 const SYSTEM_PROMPT = `You are Lexnest's gentle grammar coach. The user is an English learner (Russian speaker, A2-B1 level).
 
@@ -31,7 +32,9 @@ Return ONLY this JSON, no markdown, no prose:
 }`;
 
 export async function POST(req: Request) {
-  const { text } = await req.json().catch(() => ({}));
+  const guard = await readGuardedJson(req);
+  if (!guard.ok) return guard.response;
+  const { text } = guard.body;
   if (typeof text !== "string" || !text.trim()) {
     return Response.json({ error: "text required" }, { status: 400 });
   }
@@ -66,7 +69,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[grammar]", err);
-    const message = err instanceof Error ? err.message : "grammar check failed";
+    const message = publicErrorMessage(err, "Couldn't check that text — please try again.");
     return Response.json({ error: message }, { status: 500 });
   }
 }

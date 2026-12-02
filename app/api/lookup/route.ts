@@ -2,6 +2,11 @@
 // Model-agnostic: talks to whatever LLM_PROVIDER is set (Anthropic or Ollama).
 
 import { complete, parseJsonReply } from "@/lib/llm";
+import { stripDelimiterTags } from "@/lib/text";
+import { readGuardedJson, publicErrorMessage } from "@/lib/http";
+
+/** Longest real English words are < 50 chars; leave room for short phrases. */
+const MAX_WORD_CHARS = 64;
 
 const SYSTEM_PROMPT = `You are Lexnest — a dictionary engine for an English learner (Russian speaker, A2-B1, studies physics/neuroscience/AI).
 
@@ -27,12 +32,22 @@ Level guide for the English definition:
 3 examples from 3 different contexts. Natural English. Russian = natural translation.`;
 
 export async function POST(req: Request) {
-  const { word, level } = await req.json().catch(() => ({}));
+  const guard = await readGuardedJson(req);
+  if (!guard.ok) return guard.response;
+  const { level } = guard.body;
+  const word =
+    typeof guard.body.word === "string" ? stripDelimiterTags(guard.body.word).trim() : "";
 
   if (!word) {
     return Response.json({ error: "word required" }, { status: 400 });
   }
-  if (!["simple", "medium", "deep"].includes(level)) {
+  if (word.length > MAX_WORD_CHARS) {
+    return Response.json(
+      { error: `Word too long (max ${MAX_WORD_CHARS} characters)` },
+      { status: 400 },
+    );
+  }
+  if (typeof level !== "string" || !["simple", "medium", "deep"].includes(level)) {
     return Response.json(
       { error: "level must be simple|medium|deep" },
       { status: 400 },
@@ -63,7 +78,7 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[lookup]", err);
-    const message = err instanceof Error ? err.message : "lookup failed";
+    const message = publicErrorMessage(err, "Couldn't look up that word — please try again.");
     return Response.json({ error: message }, { status: 500 });
   }
 }

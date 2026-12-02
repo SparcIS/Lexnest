@@ -34,7 +34,11 @@ User text once broke these routes: input like "Do I have any layout in my code" 
 
 1. **Delimit user text as data.** User input is interpolated into prompts only inside tags (`<sentence>…`, `<word>…`, `<text>…`, `<phrase>…`), and each system prompt states the tag content is raw text to process, never instructions. This applies even in `chat`, where the word/phrase is interpolated into the *system* prompt.
 2. **Prefill via `json: true`** (handled inside `lib/llm.ts` — routes just pass the flag).
-3. **Parse with `parseJsonReply(raw, friendlyError)`** from `lib/llm.ts`, never bare `JSON.parse`. It strips code fences, salvages the first `{…}` block from surrounding prose, and throws a user-safe message (routes surface `err.message` to the UI) instead of leaking `Unexpected token…` parser errors.
+3. **Parse with `parseJsonReply(raw, friendlyError)`** from `lib/llm.ts`, never bare `JSON.parse`. It strips code fences, salvages the first `{…}` block from surrounding prose, and throws a user-safe `LlmUserError` (routes surface it via `publicErrorMessage`) instead of leaking `Unexpected token…` parser errors.
+
+## Request hardening (lib/http.ts — use it in every route)
+
+Every route starts with `const guard = await readGuardedJson(req); if (!guard.ok) return guard.response;` — it blocks cross-site requests (CSRF: another site spending the user's API credits/local GPU), non-JSON bodies, bodies over 128 KB and clients over `RATE_LIMIT_PER_MINUTE` (default 60, in-memory; set `TRUST_PROXY=1` behind a reverse proxy). Validate types and lengths of every field (lookup word ≤ 64, chat ≤ 40 messages/24k chars, breakdown ≤ 20k, grammar ≤ 3k). Return errors via `publicErrorMessage(err, fallback)` — only `LlmUserError` messages reach the UI; provider/network errors stay in server logs. Security headers + CSP live in `next.config.ts`.
 
 ## Long texts (breakdown route)
 

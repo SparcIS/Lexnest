@@ -31,6 +31,18 @@ export interface CompleteOptions {
 const PROVIDER = process.env.LLM_PROVIDER ?? "anthropic";
 
 /**
+ * An error whose message was written for the end user and is safe to show in
+ * the UI. Any other error (API keys, URLs, network details) is logged on the
+ * server only — see publicErrorMessage() in lib/http.ts.
+ */
+export class LlmUserError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmUserError";
+  }
+}
+
+/**
  * Thrown when a JSON reply was cut off by `maxTokens`. A truncated JSON object
  * can never be parsed, so callers can catch this and retry with a smaller
  * piece of input (see the breakdown route) instead of showing a parse error.
@@ -44,7 +56,7 @@ export class LlmTruncatedError extends Error {
 
 /** Generate a completion and return the raw text (caller parses JSON if needed). */
 /** Thrown when the configured model can't do the requested kind of task. */
-export class LlmUnsupportedError extends Error {
+export class LlmUnsupportedError extends LlmUserError {
   constructor(message: string) {
     super(message);
     this.name = "LlmUnsupportedError";
@@ -107,7 +119,7 @@ export function parseJsonReply(raw: string, friendlyError: string) {
     }
   }
   console.error("[llm] non-JSON reply:", raw.slice(0, 200));
-  throw new Error(friendlyError);
+  throw new LlmUserError(friendlyError);
 }
 
 // ---------------------------------------------------------------------------

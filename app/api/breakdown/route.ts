@@ -22,6 +22,7 @@ import {
   type Chunk,
 } from "@/lib/text";
 import type { HardWord } from "@/lib/types";
+import { readGuardedJson, publicErrorMessage } from "@/lib/http";
 
 /** Hard cap on input size (keeps cost and latency sane). */
 const MAX_CHARS = 20000;
@@ -330,7 +331,9 @@ async function analyzeLong(text: string, chunks: Chunk[]) {
 }
 
 export async function POST(req: Request) {
-  const { sentence } = await req.json().catch(() => ({}));
+  const guard = await readGuardedJson(req);
+  if (!guard.ok) return guard.response;
+  const { sentence } = guard.body;
   if (typeof sentence !== "string" || !sentence.trim()) {
     return Response.json({ error: "sentence required" }, { status: 400 });
   }
@@ -362,12 +365,9 @@ export async function POST(req: Request) {
     return Response.json({ ...result, notice });
   } catch (err) {
     console.error("[breakdown]", err);
-    const message =
-      err instanceof LlmTruncatedError
-        ? FRIENDLY_ERROR
-        : err instanceof Error
-          ? err.message
-          : "breakdown failed";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json(
+      { error: publicErrorMessage(err, FRIENDLY_ERROR) },
+      { status: 500 },
+    );
   }
 }
